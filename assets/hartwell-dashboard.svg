@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="318" viewBox="0 0 1000 318" role="img" aria-labelledby="title">
+<title id="title">Hartwell lab case • High severity • One Debian host • Seven Sentinel tables • Twelve hours</title>
+<style>text{font-family:Arial,sans-serif;fill:#f2f6fa} .mono{font-family:monospace;font-size:15px;letter-spacing:1px;fill:#9cb5c8}.teal{fill:#5bebd0}.big{font-weight:bold;font-size:28px}.detail{font-size:18px;fill:#b7cad9}</style>
+<rect width="1000" height="318" rx="16" fill="#10171f"/>
+<path d="M28 35h11l5-12 9 25 6-13h12" fill="none" stroke="#5bebd0" stroke-width="3" stroke-linejoin="round"/>
+<text x="86" y="41" class="mono teal">HARTWELL  /  CYBER RANGE</text>
+<rect x="778" y="17" width="194" height="36" rx="18" fill="#38271f"/><text x="875" y="41" text-anchor="middle" font-size="16" font-weight="bold" style="fill:#ffb57d">HIGH SEVERITY</text>
+<text x="28" y="92" font-size="33" font-weight="bold">Unexpected writes to the WordPress webroot</text>
+<text x="29" y="125" class="detail">23 Oct 2026  ·  04:00–16:00 UTC  ·  Microsoft Sentinel  /  KQL</text>
+<g transform="translate(28 153)">
+<rect width="304" height="139" rx="10" fill="#172430" stroke="#2b414e"/>
+<path d="M1 1h33v12H1z M1 19h33v12H1z M6 7h5 M6 25h5" transform="translate(248 17)" fill="none" stroke="#5bebd0" stroke-width="2" stroke-linejoin="round"/>
+<text x="18" y="36" class="mono">01   /   HOST</text><text x="18" y="82" class="big">debian13</text><text x="18" y="115" class="detail">Debian 13  ·  Apache  ·  PHP</text></g><g transform="translate(348 153)">
+<rect width="304" height="139" rx="10" fill="#172430" stroke="#2b414e"/>
+<path d="M0 8l17-7 17 7-17 7z M0 16l17 7 17-7 M0 24l17 7 17-7" transform="translate(248 17)" fill="none" stroke="#5bebd0" stroke-width="2" stroke-linejoin="round"/>
+<text x="18" y="36" class="mono">02   /   TELEMETRY</text><text x="18" y="82" class="big">7 log tables</text><text x="18" y="115" class="detail">LAW-HuntPractice</text></g><g transform="translate(668 153)">
+<rect width="304" height="139" rx="10" fill="#172430" stroke="#2b414e"/>
+<path d="M17 1a15 15 0 1 0 .1 0 M17 8v9l7 4" transform="translate(248 17)" fill="none" stroke="#5bebd0" stroke-width="2" stroke-linejoin="round"/>
+<text x="18" y="36" class="mono">03   /   WINDOW</text><text x="18" y="82" class="big">12 hours</text><text x="18" y="115" class="detail">Event time  ·  OriginalTime</text></g>
+</svg>
