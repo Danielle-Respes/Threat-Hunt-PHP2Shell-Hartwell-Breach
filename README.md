@@ -4,7 +4,7 @@
 
 **Cyber range hunt completed on time** · Independent review in progress
 
-[Case questions](#case-questions) · [Log guide](#log-guide) · [Review method](#review-method)
+[Case questions](#case-questions) · [Log guide](#log-guide) · [Review method](#review-method) · [Extended investigation](#extended-investigation--outside-official-scope)
 
 ![High severity lab alert on debian13. Seven Microsoft Sentinel tables cover 23 October 2026 from 04:00 to 16:00 UTC.](assets/hartwell-dashboard.svg)
 
@@ -13,7 +13,7 @@ The lab brief reports that `www-data`, the account Apache uses to serve the site
 
 ## Case questions
 
-Expand a question to see how I’ll test it. These checks are part of my follow-up review. I haven’t published verified findings yet.
+Expand a question to see how I’ll test it. These checks are part of my follow-up review. I’m publishing selected observations as I validate them, keeping unverified leads separate.
 
 <details>
 <summary><strong>01 · Initial access</strong> — Did a web request lead to command execution?</summary>
@@ -54,6 +54,40 @@ I’ll compare authentication records with the expected administrator activity a
 **Time filter** · I’ll use `OriginalTime` for the 12-hour investigation window. In this lab, `TimeGenerated` reflects ingestion time.
 
 </details>
+
+## Extended investigation — outside official scope
+
+**Practice review: December 24, 2026** · Section 2, Q3 (The Payload)
+
+While reviewing requests to `health-check.php` from `192.168.1.100`, I noticed a first-seen date earlier than the official October 23 investigation window. With AI-assisted query refinement, I expanded the time scope and identified 26 additional requests across five earlier dates. This is a separate lead, not a revision of the original lab's confirmed incident timeline.
+
+### HTTP request timeline
+
+| Date (2026, as displayed in the logs) | HTTP 200 | HTTP 404 | HTTP 500 | Total | Observed request activity |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Oct 13 | 5 | 0 | 0 | 5 | Identity check; attempted download and execution |
+| Oct 16 | 5 | 0 | 0 | 5 | Account, software, network, process and database discovery requests |
+| Oct 18 | 6 | 0 | 0 | 6 | OS and process discovery; database queries |
+| Oct 20 | 7 | 0 | 0 | 7 | Potential timestamp manipulation, file relocation and monitoring disruption |
+| Oct 22 | 3 | 0 | 0 | 3 | Additional POST requests |
+| **Earlier activity subtotal** | **26** | **0** | **0** | **26** | **Outside the official window** |
+| Oct 23 — official window | 115 | 1 | 8 | 124 | Webshell-related HTTP requests |
+| **Total** | **141** | **1** | **8** | **150** | |
+
+> HTTP 200 means a successful HTTP response, not proof that an embedded command executed successfully. The earlier records could represent the same incident or separate lab activity. The underlying command outcomes and relationship to the official incident remain unverified. Sysmon file creation was not independently verified; the query returned no matches.
+
+### MITRE ATT&CK — preliminary mapping of observed requests
+
+| Observed behavior | Technique |
+| --- | --- |
+| Requests to suspected PHP webshell | [T1505.003 — Web Shell](https://attack.mitre.org/techniques/T1505/003/) |
+| Identity checks | [T1033 — System Owner/User Discovery](https://attack.mitre.org/techniques/T1033/) |
+| Installed software enumeration | [T1518 — Software Discovery](https://attack.mitre.org/techniques/T1518/) |
+| Running process enumeration | [T1057 — Process Discovery](https://attack.mitre.org/techniques/T1057/) |
+| Attempted file timestamp manipulation | [T1070.006 — Timestomp](https://attack.mitre.org/techniques/T1070/006/) |
+| Attempts to disable monitoring | [T1562.001 — Impair Defenses](https://attack.mitre.org/techniques/T1562/001/) |
+
+**Learning takeaway:** I questioned an unexpected timestamp instead of treating the supplied investigation window as an absolute boundary. Comparing scoped and unscoped query results helped uncover additional leads while preserving the distinction between observed requests and verified execution.
 
 ## Review method
 
