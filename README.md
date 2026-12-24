@@ -1,5 +1,9 @@
 # PHP2Shell — The Hartwell Breach
 
+![Seven Microsoft Sentinel tables covering web requests, endpoint activity, system events and authentication on one Debian server over 12 hours](assets/hartwell-sentinel.webp)
+
+**What triggered the hunt?** Linux audit logs flagged the `www-data` service account writing files to the WordPress webroot. The investigation uses KQL across seven Microsoft Sentinel tables to check whether a web request led to command execution.
+
 **Cyber range threat hunt · Completed on time · Follow-up review in progress**
 
 I finished the original hunt on time. Now I’m going back through it to see which findings I can reproduce on my own. My goal is to explain why I chose a query and what the results support before I ask AI for feedback.
