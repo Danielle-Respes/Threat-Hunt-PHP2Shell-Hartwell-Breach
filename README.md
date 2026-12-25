@@ -1,8 +1,19 @@
 # PHP2Shell — The Hartwell Breach
 
+**Original completion: November 13, 2026 (on time)** · **Second pass: December 24, 2026**  
+**18/18 flags · 1,750/1,750 original points · 8/8 sections**
+
 ![Seven Microsoft Sentinel tables covering web requests, endpoint activity, system events and authentication on one Debian server over 12 hours](assets/hartwell-sentinel.webp)
 
-**Cyber range hunt completed on time** · 18/18 flags · 1,750/1,750 original points · Practice review completed December 24, 2026
+## What I investigated
+
+A simulated Linux/WordPress server compromise. I used KQL in Microsoft Defender XDR Advanced Hunting and Azure Log Analytics (Sentinel) to compare Apache access and error logs, Sysmon for Linux process events, enriched HTTP headers and system logs. I followed the attack from reconnaissance and PHP exploitation to webshell command execution, credential access, attempted monitoring disruption and cron persistence. I also investigated possible exfiltration over the webshell's HTTP channel and checked for signs of lateral movement.
+
+**What made the second pass different:** I wasn't just trying to find the answers again. I questioned a timestamp, expanded the investigation window and found 26 earlier webshell-related requests. I worked on connecting evidence across log sources, applying Security+ concepts like least privilege and defense in depth, and separating what the records showed from what I assumed. AI helped me refine queries and understand unfamiliar Linux and forensic concepts.
+
+**Skills practiced:** Linux process and service analysis · Apache and WordPress logs · Microsoft Defender XDR Advanced Hunting · Microsoft Sentinel / Azure Log Analytics · KQL · Sysmon for Linux · HTTP analysis · MITRE ATT&CK · Threat hunting and incident scoping.
+
+This is a cyber range training project, not a production incident. [View the attack path, evidence timeline and what limited the attacker](investigation-timeline.md).
 
 [Case questions](#case-questions) · [Log guide](#log-guide) · [Review method](#review-method) · [Extended investigation](#extended-investigation--outside-official-scope) · [Network mapping](#section-4--network-mapping)
 
