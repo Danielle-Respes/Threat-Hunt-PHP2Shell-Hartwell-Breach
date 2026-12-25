@@ -76,6 +76,17 @@ While reviewing requests to `health-check.php` from `192.168.1.100`, I noticed a
 
 > HTTP 200 means a successful HTTP response, not proof that an embedded command executed successfully. The earlier records could represent the same incident or separate lab activity. The underlying command outcomes and relationship to the official incident remain unverified. Sysmon file creation was not independently verified; the query returned no matches.
 
+### October 20 — attempted monitoring disruption (before official incident window)
+
+Source: `HartwellApache_CL`, requests to `health-check.php` from `192.168.1.100`.
+
+| Timestamp (as displayed) | Requested command | Intended action | HTTP status |
+| --- | --- | --- | ---: |
+| Oct 20, 2026, 10:10:20 PM | `auditctl -D` | Remove audit rules | 200 |
+| Oct 20, 2026, 10:13:20 PM | `systemctl stop sysmon` | Stop Sysmon monitoring | 200 |
+
+**Why the execution account matters — Section 3, Q1:** In a subsequent Sysmon query, I observed 62 `/usr/bin/dash` process creations under `www-data`, with Apache as the parent. As a normally unprivileged web service account, `www-data` illustrates least privilege: it should not have the administrative permissions required to remove audit rules or stop system services. These earlier HTTP requests may therefore represent attempted defense evasion, not successful changes. The later process findings do not independently establish the execution identity or outcome of either October 20 request; those require timestamp-correlated endpoint and system evidence.
+
 ### MITRE ATT&CK — preliminary mapping of observed requests
 
 | Observed behavior | Technique |
