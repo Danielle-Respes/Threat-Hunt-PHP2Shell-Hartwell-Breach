@@ -4,7 +4,7 @@
 
 **Cyber range hunt completed on time** · Independent review in progress
 
-[Case questions](#case-questions) · [Log guide](#log-guide) · [Review method](#review-method) · [Extended investigation](#extended-investigation--outside-official-scope)
+[Case questions](#case-questions) · [Log guide](#log-guide) · [Review method](#review-method) · [Extended investigation](#extended-investigation--outside-official-scope) · [Network mapping](#section-4--network-mapping)
 
 ![High severity lab alert on debian13. Seven Microsoft Sentinel tables cover 23 October 2026 from 04:00 to 16:00 UTC.](assets/hartwell-dashboard.svg)
 
@@ -99,6 +99,38 @@ Source: `HartwellApache_CL`, requests to `health-check.php` from `192.168.1.100`
 | Attempts to disable monitoring | [T1562.001 — Impair Defenses](https://attack.mitre.org/techniques/T1562/001/) |
 
 **Learning takeaway:** I questioned an unexpected timestamp instead of treating the supplied investigation window as an absolute boundary. Comparing scoped and unscoped query results helped uncover additional leads while preserving the distinction between observed requests and verified execution.
+
+## Section 4 — Network mapping
+
+**Practice review: December 24, 2026** · Evidence ID: S4F1 · MITRE ATT&CK: T1016 (System Network Configuration Discovery)
+
+I looked at Sysmon to see which network discovery commands ran under `www-data`. I found five process creation records for `/usr/bin/dash`.
+
+| October 23, 2026 (time as displayed) | Command | What it checks |
+| --- | --- | --- |
+| 8:22:10 AM | `ss -tlnp` | Listening TCP services |
+| 8:24:42 AM | `ip neigh` | Neighboring devices; the same command also requested DNS configuration |
+| 10:02:28 AM | `ss -tlnp` | Listening TCP services again |
+| 10:12:49 AM | `ip addr show` | Network interfaces and IP addresses |
+| 10:12:57 AM | `ip neigh` | Neighboring devices again |
+
+<details>
+<summary><strong>KQL and evidence</strong> — five reported process creation events</summary>
+
+```kql
+HartwellSysmon_CL
+| where RuleName == "ProcessCreate"
+| where User == "www-data"
+| where CommandLine has_any ("ip addr", "ip neigh", "ss -", "ip a")
+| project OriginalTime, Image, CommandLine, User
+| order by OriginalTime asc
+```
+
+All five returned events show the user as `www-data` and the image as `/usr/bin/dash`. The supplied results establish that these commands were launched. They do not show the command output or prove what other hosts or services were discovered. Timestamp display timezone was not independently verified.
+
+</details>
+
+**What I learned:** A service listening only on localhost is not normally reachable directly from another machine. If someone gains command execution on that server, they may be able to reach local services that are not exposed to the network. Database authentication and permissions still matter. The case brief describes MySQL on localhost; the Sysmon results above do not independently verify that it was listening or accessed.
 
 ## Review method
 
