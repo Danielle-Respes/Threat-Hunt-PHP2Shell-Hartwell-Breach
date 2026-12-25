@@ -2,7 +2,7 @@
 
 ![Seven Microsoft Sentinel tables covering web requests, endpoint activity, system events and authentication on one Debian server over 12 hours](assets/hartwell-sentinel.webp)
 
-**Cyber range hunt completed on time** · Independent review in progress
+**Cyber range hunt completed on time** · 18/18 flags · 1,750/1,750 original points · Practice review completed December 24, 2026
 
 [Case questions](#case-questions) · [Log guide](#log-guide) · [Review method](#review-method) · [Extended investigation](#extended-investigation--outside-official-scope) · [Network mapping](#section-4--network-mapping)
 
@@ -13,11 +13,11 @@ The lab brief reports that `www-data`, the account Apache uses to serve the site
 
 ## Investigation timeline
 
-[View the visual attack path and technical evidence timeline](investigation-timeline.md) — a work in progress, with earlier activity kept separate from the official case window.
+[View the visual attack path and technical evidence timeline](investigation-timeline.md) — all eight stages reviewed, with earlier activity kept separate from the official case window.
 
 ## Case questions
 
-Expand a question to see how I’ll test it. These checks are part of my follow-up review. I’m publishing selected observations as I validate them, keeping unverified leads separate.
+Expand a question to see how I approached the follow-up investigation. Selected observations are documented in the timeline, with unverified leads kept separate.
 
 <details>
 <summary><strong>01 · Initial access</strong> — Did a web request lead to command execution?</summary>
