@@ -16,7 +16,7 @@ flowchart TD
     D --> E["5. Credential access<br/>Configuration file and database queries"]
     E --> F["6. Defense evasion<br/>Monitoring stop attempts"]
     F --> G["7. Persistence<br/>File staging and cron scheduling"]
-    G --> H["8. Damage assessment<br/>Data transfer and scope — review pending"]
+    G --> H["8. Damage assessment<br/>Data transfer and scope review"]
     classDef risk fill:#ffe0dc,stroke:#b44a42,color:#242424
     classDef review fill:#e4efff,stroke:#477bb6,color:#242424
     class B,C,E,F,G risk
@@ -88,6 +88,20 @@ Separately, the S2F1 CSV records 75 PHP session warnings between 08:18 and 09:57
 - S5F1: `New query (7).csv` — configuration-file activity.
 - S5F2: `New query (8).csv` — database-related process events. The database password argument will be redacted in any published excerpt.
 - S4F1, S7F1, S7F2: supplied query results captured in practice session.
+
+## What limited the attacker — damage assessment
+
+One of the most useful parts of this hunt was seeing what the attacker could do as `www-data`, and what they could not do. Getting into an application did not automatically give them control of the entire server or network.
+
+| Control or limitation | What I found | Why it matters |
+| --- | --- | --- |
+| Least privilege | Apache spawned 62 shell processes under the web service account. The case documents failed monitoring service-stop and audit-rule removal attempts. | A restricted service account limits administrative changes but can still perform harmful actions within its permissions. |
+| Restricted system files | The lab documents an unsuccessful attempt to read `/etc/shadow`. | System password hashes were not obtained through that documented attempt. |
+| Database access is not network-wide access | Commands targeted the WordPress database. The retrieved request and process records do not establish use of those credentials on another host. | Database credentials are not necessarily OS or remote-service credentials. Credential reuse would need to be separately investigated. |
+| Defense in depth | Sysmon continued recording activity after the attempted service stops. | Monitoring helped maintain visibility; this is a detection benefit, not proof that it prevented every action. |
+| No observed remote-access commands in the header sample | Review of all 45 decoded HTTP command records found zero matches for SSH, SCP, rsync, nc or ncat. | No evidence of remote-access commands in this export. Absence of these keywords alone cannot rule out all lateral movement. |
+
+**Scope and remaining risk:** The lab documents no lateral movement beyond the web server. My follow-up review found no matching remote-access keywords in the decoded header export. I am checking the corresponding endpoint results before independently closing S8F2. Even without root privileges, the webshell, scheduled execution attempts and targeted database data still warrant containment. The available single-host telemetry does not prove that other systems were unaffected.
 
 ## Lessons for incident response
 
