@@ -3,11 +3,13 @@
 **Original completion: November 13, 2026 (on time)** · **Second pass: December 24, 2026**  
 **18/18 flags · 1,750/1,750 original points · 8/8 sections**
 
+[**Read the final hunt report and KQL checks**](hunt-report.md) · [Visual investigation timeline](investigation-timeline.md)
+
 ![Seven Microsoft Sentinel tables covering web requests, endpoint activity, system events and authentication on one Debian server over 12 hours](assets/hartwell-sentinel.webp)
 
 ## What I investigated
 
-A simulated Linux/WordPress server compromise. I used KQL in Microsoft Defender XDR Advanced Hunting and Azure Log Analytics (Sentinel) to compare Apache access and error logs, Sysmon for Linux process events, enriched HTTP headers and system logs. I followed the attack from reconnaissance and PHP exploitation to webshell command execution, credential access, attempted monitoring disruption and cron persistence. I also investigated possible exfiltration over the webshell's HTTP channel and checked for signs of lateral movement.
+A simulated Linux/WordPress server compromise. I used KQL in Microsoft Defender XDR Advanced Hunting and Azure Log Analytics (Sentinel) to compare Apache access and error logs, Sysmon for Linux process events, enriched HTTP headers and system logs. I followed the attack from reconnaissance and suspected PHP exploitation to webshell command execution, attempts to retrieve credentials, interference with monitoring and attempted cron persistence. I also investigated possible exfiltration over the webshell's HTTP channel and checked for signs of lateral movement.
 
 **What made the second pass different:** I wasn't just trying to find the answers again. I questioned a timestamp, expanded the investigation window and found 26 earlier webshell-related requests. I worked on connecting evidence across log sources, applying Security+ concepts like least privilege and defense in depth, and separating what the records showed from what I assumed. AI helped me refine queries and understand unfamiliar Linux and forensic concepts.
 
@@ -20,7 +22,7 @@ This is a cyber range training project, not a production incident. [View the att
 ![High severity lab alert on debian13. Seven Microsoft Sentinel tables cover 23 October 2026 from 04:00 to 16:00 UTC.](assets/hartwell-dashboard.svg)
 
 **Why this alert matters**  
-The lab brief reports that `www-data`, the account Apache uses to serve the site, wrote files to the WordPress webroot. Hartwell expects that account to write only to the uploads directory. The first question is where those files landed.
+Hartwell reported PHP session warnings and an unfamiliar file, `health-check.php`, in the webroot. The investigation tested whether requests to that file led to commands running under the web account.
 
 ## Investigation timeline
 
@@ -28,7 +30,7 @@ The lab brief reports that `www-data`, the account Apache uses to serve the site
 
 ## Case questions
 
-Expand a question to see how I approached the follow-up investigation. Selected observations are documented in the timeline, with unverified leads kept separate.
+These were my starting questions for the follow-up investigation. Selected observations are documented in the timeline, with unverified leads kept separate.
 
 <details>
 <summary><strong>01 · Initial access</strong> — Did a web request lead to command execution?</summary>
@@ -53,6 +55,10 @@ I’ll compare authentication records with the expected administrator activity a
 
 ## Log guide
 
+![Case roadmap for seven tables. The final report explains which outcomes the evidence supports.](assets/table-map.webp)
+
+The diagram shows the lab scenario. The [final report](hunt-report.md) distinguishes attempted actions from verified outcomes.
+
 <details>
 <summary><strong>Explore all seven Microsoft Sentinel tables</strong></summary>
 
@@ -60,7 +66,7 @@ I’ll compare authentication records with the expected administrator activity a
 | --- | --- |
 | `HartwellApache_CL` | Request source, path, method and response status |
 | `HartwellApacheError_CL` | PHP warnings near the request |
-| `HartwellHTTPEnriched_CL` | HTTP request and response details |
+| `HartwellHTTPEnriched_CL` | HTTP request headers and decoded commands |
 | `HartwellSysmon_CL` | Parent process, command line and user |
 | `HartwellAudit_CL` | System calls and file activity |
 | `HartwellSyslog_CL` | Service and scheduled activity |
@@ -149,11 +155,11 @@ All five returned events show the user as `www-data` and the image as `/usr/bin/
 
 ## Review method
 
-I completed the original hunt on time. On this second pass, I’m practicing how to write KQL and explain my reasoning before asking AI for feedback.
+I completed the original hunt on time. On the second pass, I practiced how to write KQL and explain my reasoning before asking AI for feedback.
 
 1. Write down the question and what evidence would change my mind.
 2. Draft a KQL query, then check the time range and the fields that connect the events.
 3. Record the relevant timestamps in UTC and explain what the logs establish. Keep alternative explanations alongside the finding.
 4. Compare my first attempt with any feedback and document what I changed and why.
 
-*AI helped organize this overview and design the dashboard. The case details come from the cyber range brief.*
+*AI helped organize this overview and design the dashboard. The final report also draws on exported results and practice notes.*
