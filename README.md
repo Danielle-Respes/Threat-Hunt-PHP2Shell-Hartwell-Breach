@@ -11,6 +11,10 @@
 **Why this alert matters**  
 The lab brief reports that `www-data`, the account Apache uses to serve the site, wrote files to the WordPress webroot. Hartwell expects that account to write only to the uploads directory. The first question is where those files landed.
 
+## Investigation timeline
+
+[View the visual attack path and technical evidence timeline](investigation-timeline.md) — a work in progress, with earlier activity kept separate from the official case window.
+
 ## Case questions
 
 Expand a question to see how I’ll test it. These checks are part of my follow-up review. I’m publishing selected observations as I validate them, keeping unverified leads separate.
