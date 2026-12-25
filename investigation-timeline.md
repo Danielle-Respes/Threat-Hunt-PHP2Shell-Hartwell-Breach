@@ -8,20 +8,21 @@ I completed this hunt on time and am going back through the evidence to improve 
 
 ## The story so far
 
-```mermaid
-flowchart TD
-    A["1. Reconnaissance<br/>Suspicious source probes web server"] --> B["2. Initial access<br/>PHP warnings and unusual multipart POSTs"]
-    B --> C["3. Remote control<br/>Webshell requests and Apache-spawned shells"]
-    C --> D["4. Discovery<br/>Network and monitoring checks"]
-    D --> E["5. Credential access<br/>Configuration file and database queries"]
-    E --> F["6. Defense evasion<br/>Monitoring stop attempts"]
-    F --> G["7. Persistence<br/>File staging and cron scheduling"]
-    G --> H["8. Damage assessment<br/>Data targeted via HTTP; no lateral movement established"]
-    classDef risk fill:#ffe0dc,stroke:#b44a42,color:#242424
-    classDef review fill:#e4efff,stroke:#477bb6,color:#242424
-    class B,C,E,F,G risk
-    class A,D,H review
-```
+[![Eight illustrated stages of the Hartwell investigation, from the first web probes to the limits of the evidence.](assets/hartwell-story.svg)](assets/hartwell-story.svg)
+
+<details>
+<summary>Read the eight stages as text</summary>
+
+1. **Reconnaissance.** One client sent 1,419 requests. Of those, 93 identified themselves as Nmap.
+2. **Initial access.** Unusual multipart POST requests and PHP session warnings pointed to a possible entry route.
+3. **Remote control.** A webshell received commands. Apache launched shells under the website account, `www-data`.
+4. **Discovery.** Commands checked network settings, listening ports and monitoring tools.
+5. **Credential access.** Commands targeted WordPress configuration settings and user password hashes.
+6. **Defense evasion.** The attacker tried to stop monitoring services. Sysmon continued recording activity.
+7. **Persistence.** Requests called for a hidden file and a cron job scheduled to run every five minutes. Recurring execution remains unverified.
+8. **Damage assessment.** HTTP requests targeted site data. The reviewed logs could not confirm successful transfer or access to a second host.
+
+</details>
 
 The diagram follows the investigation sections, not a strict event-by-event chronological sequence. The lab's official window is October 23, 2026, 04:00–16:00 UTC. Earlier activity is documented separately; whether it relates to the same incident remains unverified.
 
