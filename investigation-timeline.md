@@ -2,7 +2,7 @@
 
 [Back to the hunt overview](README.md)
 
-**Practice review: December 24, 2026 · In progress**
+**Original hunt completed on time · Practice review completed December 24, 2026 · 18/18 flags reviewed · 1,750/1,750 original points**
 
 I completed this hunt on time and am going back through the evidence to improve my KQL and investigative skills. This timeline is intended to be easy to read without losing the technical details. AI helped organize the evidence and refine queries; the findings come from the lab records and case materials.
 
@@ -16,7 +16,7 @@ flowchart TD
     D --> E["5. Credential access<br/>Configuration file and database queries"]
     E --> F["6. Defense evasion<br/>Monitoring stop attempts"]
     F --> G["7. Persistence<br/>File staging and cron scheduling"]
-    G --> H["8. Damage assessment<br/>Data transfer and scope review"]
+    G --> H["8. Damage assessment<br/>Data targeted via HTTP; no lateral movement established"]
     classDef risk fill:#ffe0dc,stroke:#b44a42,color:#242424
     classDef review fill:#e4efff,stroke:#477bb6,color:#242424
     class B,C,E,F,G risk
@@ -47,6 +47,7 @@ Times in this table are as displayed in the supplied exports or query results. T
 | 8:22:10 AM | Listening TCP services queried | S4F1 · Sysmon |
 | 8:24:23 AM | WordPress database settings targeted | S5F1 · Sysmon |
 | 8:24:28–8:24:33 AM | User records and password hashes targeted | S5F2 · Sysmon |
+| 8:24:38 AM (12:24:38 UTC) | Local SSH key-file discovery attempt; no remote connection in this event | S8F2 · Sysmon |
 | 8:24:42–8:25:10 AM | Neighbor/DNS discovery and monitoring checks | S4F1/S4F2 · Sysmon |
 | 8:25:38 AM | Cron scheduling attempt, every five minutes | S7F1 · Sysmon |
 | 8:26:02–8:26:06 AM | Attempts to stop Sysmon, auditd and SplunkForwarder | S4F2/S6F1 · Sysmon |
@@ -79,6 +80,7 @@ Separately, the S2F1 CSV records 75 PHP session warnings between 08:18 and 09:57
 | Credential access | HartwellSysmon_CL | Seven config-related and seven database-related process records; actual returned contents not visible | T1552.001; T1555 (lab mapping) |
 | Defense evasion | HartwellSysmon_CL; HartwellSyslog_CL | Service-stop and audit-rule removal attempts under www-data; subsequent Sysmon records preserved. Direct failure messages not independently found | T1562.001 |
 | Persistence | HartwellSysmon_CL; HartwellHTTPEnriched_CL | Cron scheduling and memory-backed file staging commands; no proof of functional C2 behavior from the copied sleep utility | T1053.003; T1036.005 |
+| Damage assessment | HartwellHTTPEnriched_CL; HartwellSysmon_CL | Two encoding requests correlated with process events; response bodies not available. No remote-access keyword matches in 45 decoded requests; the supplied endpoint match was a local SSH-key search | T1041 (lab-documented transfer method); T1552.004 (key search); T1021 investigated, not observed in reviewed records |
 
 ### Evidence exports retained for final report
 
@@ -101,7 +103,18 @@ One of the most useful parts of this hunt was seeing what the attacker could do 
 | Defense in depth | Sysmon continued recording activity after the attempted service stops. | Monitoring helped maintain visibility; this is a detection benefit, not proof that it prevented every action. |
 | No observed remote-access commands in the header sample | Review of all 45 decoded HTTP command records found zero matches for SSH, SCP, rsync, nc or ncat. | No evidence of remote-access commands in this export. Absence of these keywords alone cannot rule out all lateral movement. |
 
-**Scope and remaining risk:** The lab documents no lateral movement beyond the web server. My follow-up review found no matching remote-access keywords in the decoded header export. I am checking the corresponding endpoint results before independently closing S8F2. Even without root privileges, the webshell, scheduled execution attempts and targeted database data still warrant containment. The available single-host telemetry does not prove that other systems were unaffected.
+**Scope and remaining risk:** The lab documents no lateral movement beyond the web server. My follow-up review found no matching remote-access keywords in the decoded header export. The endpoint query produced a local SSH-key search matching the directory name `.ssh`, not an SSH connection. I classified the result as credential discovery rather than lateral movement. Even without root privileges, the webshell, scheduled execution attempts and targeted database data still warrant containment. The available single-host telemetry does not prove that other systems were unaffected.
+
+## Section 8 — final evidence check
+
+| Evidence | Finding |
+| --- | --- |
+| S8F1 · Enriched HTTP / Sysmon | GET requests to `/health-check.php` at 10:14:39 AM and 10:15:15 AM targeted Base64 encoding of the configuration file and the WordPress user table respectively. Matching endpoint commands were previously recorded. The lab documents exfiltration through the existing HTTP responses (T1041); response contents and volume were not independently available. |
+| S8F2 · Enriched HTTP | All 45 decoded commands were checked for remote-access keywords; zero matches for SSH, SCP, rsync, nc or ncat. |
+| S8F2 · Sysmon | October 23 at 12:24:38.026 UTC (8:24:38 AM as displayed): a local search for SSH key files and inspection of a local `.ssh` directory under `www-data`. It did not initiate a remote connection. No key discovery or use established. |
+| S8F2 · Scope | No evidence of lateral movement in reviewed results. The lab documents no outbound movement; independent verification of full network flow and authentication evidence remains limited. |
+
+**What I learned:** A keyword hit isn't necessarily evidence of the behavior I am looking for. The final SSH result was a local key search, not lateral movement. I also learned to distinguish the data an attacker attempted to access from the contents I can actually prove were returned.
 
 ## Lessons for incident response
 
@@ -109,5 +122,5 @@ One of the most useful parts of this hunt was seeing what the attacker could do 
 - Successful HTTP responses alone do not prove command execution, successful credential access, or data transfer.
 - Correlating web and endpoint telemetry helps distinguish requests from observed process activity.
 - Volatile evidence should be preserved when safe and appropriate before rebooting; memory-backed files can disappear.
-- The case is a learning exercise. The review is still in progress.
+- This was a learning exercise, with AI-assisted query refinement and independent interpretation of results. The eight-section practice review is complete; evidence gaps and scope qualifications remain.
 
