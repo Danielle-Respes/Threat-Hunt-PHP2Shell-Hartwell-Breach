@@ -9,28 +9,124 @@
 
 ## What I investigated
 
-A simulated Linux/WordPress server compromise. I used KQL in Microsoft Defender XDR Advanced Hunting and Azure Log Analytics (Sentinel) to compare Apache access and error logs, Sysmon for Linux process events, enriched HTTP headers and system logs. I followed the attack from reconnaissance and suspected PHP exploitation to webshell command execution, attempts to retrieve credentials, interference with monitoring and attempted cron persistence. I also investigated possible exfiltration over the webshell's HTTP channel and checked for signs of lateral movement.
+Hartwell reported PHP warnings and an unfamiliar file on its WordPress server. **Was `health-check.php` checking the site or letting someone run commands?** In this cyber range simulation, I compared Apache requests with Linux process records to see what happened after the server responded.
 
-**What made the second pass different:** I wasn't just trying to find the answers again. I questioned a timestamp, expanded the investigation window and found 26 earlier webshell-related requests. I worked on connecting evidence across log sources, applying Security+ concepts like least privilege and defense in depth, and separating what the records showed from what I assumed. AI helped me refine queries and understand unfamiliar Linux and forensic concepts.
+**Tools and evidence** · Microsoft Defender XDR · Microsoft Sentinel · Azure Log Analytics · KQL · Apache · Sysmon for Linux · WordPress
 
-**Skills practiced:** Linux process and service analysis · Apache and WordPress logs · Microsoft Defender XDR Advanced Hunting · Microsoft Sentinel / Azure Log Analytics · KQL · Sysmon for Linux · HTTP analysis · MITRE ATT&CK · Threat hunting and incident scoping.
+[What I did well](#what-i-did-well) · [What I learned](#what-i-learned-along-the-way) · [Case questions](#case-questions) · [Log guide](#log-guide) · [Earlier requests](#extended-investigation--outside-official-scope) · [Network mapping](#section-4--network-mapping)
 
-This is a cyber range training project, not a production incident. [View the attack path, evidence timeline and what limited the attacker](investigation-timeline.md).
+## Why I went back after earning all 18 flags
 
-[Case questions](#case-questions) · [Log guide](#log-guide) · [Review method](#review-method) · [Extended investigation](#extended-investigation--outside-official-scope) · [Network mapping](#section-4--network-mapping)
+I finished the original hunt on time. On December 24, I went back to see how much I could explain from the logs. I practiced writing KQL, then used AI coaching to refine my queries and work through unfamiliar Linux and web concepts. One question kept coming up. **How far did the attacker actually get?**
 
-![High severity lab alert on debian13. Seven Microsoft Sentinel tables cover 23 October 2026 from 04:00 to 16:00 UTC.](assets/hartwell-dashboard.svg)
+### What I did well
 
-**Why this alert matters**  
-Hartwell reported PHP session warnings and an unfamiliar file, `health-check.php`, in the webroot. The investigation tested whether requests to that file led to commands running under the web account.
+![Apache showed 1,428 requests from the server and 1,419 from the client. I separated 26 earlier requests from 124 in the hunt window and checked an SSH hit that turned out to be a local key search.](assets/hartwell-second-pass.svg)
 
-## Investigation timeline
+### What I learned along the way
 
-[View the visual attack path and technical evidence timeline](investigation-timeline.md) — all eight stages reviewed, with earlier activity kept separate from the official case window.
+<details>
+<summary><strong>Microsoft Defender &amp; KQL</strong> — Why didn’t the busiest IP turn out to be the scanner?</summary>
+
+I started by trying to count requests with `where`. With coaching, I learned that `where` filters rows. To compare sources, I needed `summarize count() by SourceIP`.
+
+| Source | Requests | What made me look closer |
+| --- | ---: | --- |
+| `192.168.1.120` | 1,428 | This was Hartwell’s own web server. |
+| `192.168.1.100` | 1,419 | 93 requests identified themselves as Nmap. The client also tried to reach restricted paths. |
+
+I wondered if the mix of browser names was an attempt to blend in. A client can change that label, so I also checked which pages it requested and how Apache responded.
+
+[Compare the User-Agent counts](assets/user-agents.webp)
+
+</details>
+
+<details>
+<summary><strong>Apache &amp; PHP</strong> — What could a web request tell me about an upload?</summary>
+
+I initially thought of `GET` as a Linux command. Here it was an HTTP method that told me what the client asked the website to do. I also had to ask what PHP did and how a form upload could reach code running on the server.
+
+| What I saw | What I could say |
+| --- | --- |
+| Eight multipart POST requests | This format can carry uploaded files. It doesn’t show which request created a file. |
+| 75 PHP session warnings | I couldn’t find the literal term `session.upload_progress` in the warnings. The case description supplied that connection. |
+| An Apache error naming `health-check.php` | The file was present by 08:22:04 UTC on October 23. My file-creation search returned no match. |
+
+The name sounded like a routine website check. To see what it actually did, I needed the process records.
+
+</details>
+
+<details>
+<summary><strong>Sentinel &amp; timestamps</strong> — Why was a request dated October 13?</summary>
+
+The official window covered 04:00–16:00 UTC on October 23. When I saw an earlier date for `health-check.php`, I questioned the timestamp. With AI help, I widened the search and compared the results.
+
+I found **26 requests across five earlier dates**. All 26 received HTTP 200 responses. That told me the website answered. It didn’t prove that every command worked or that the same incident started ten days earlier.
+
+[See the daily counts and earlier activity](#extended-investigation--outside-official-scope)
+
+</details>
+
+<details>
+<summary><strong>Linux &amp; Sysmon</strong> — What could the website account actually do?</summary>
+
+I wanted to know who was running the commands. Sysmon showed Apache starting 62 `dash` shells under `www-data`, the account the website used. That made **least privilege** from Security+ much more concrete for me.
+
+The activity included attempts to stop monitoring and remove audit rules. Sysmon continued recording events afterward. That gave me evidence that some monitoring remained in place, even though I didn’t have a return code for every command.
+
+I also learned why a database listening only on the server itself could still be at risk. A command running on that same server could reach a local service. Database permissions would still matter.
+
+[Review the network discovery commands and KQL](#section-4--network-mapping)
+
+</details>
+
+<details>
+<summary><strong>Base64, ROT13 &amp; WordPress</strong> — Did the attacker get the user records?</summary>
+
+I learned to follow a request across three places. The HTTP header showed what someone asked for. Sysmon showed which commands started. The missing piece was the response sent back to the requester.
+
+| Evidence | What it showed |
+| --- | --- |
+| 45 decoded `X-HMG-Debug` headers | The review used Base64 decoding followed by ROT13 to read the commands. |
+| Requests 32 and 33, compared with Sysmon | Commands targeted the WordPress configuration and the `wp_users` table for encoding. |
+| HTTP response contents | Unavailable. I couldn’t verify which email addresses or password hashes, if any, reached the requester. |
+
+[Read the evidence behind the data exposure assessment](hunt-report.md)
+
+</details>
+
+<details>
+<summary><strong>Linux cron</strong> — Did the hidden file run every five minutes?</summary>
+
+I initially described the five-minute schedule as if I knew it ran. When I went back through the evidence, I could see requests to copy a program under the name `.cache-helper`, add a scheduled task and list the entries.
+
+I’d need records showing the task actually ran at later intervals to call it recurring execution. That’s why the report describes **attempted persistence**.
+
+</details>
+
+<details>
+<summary><strong>SSH &amp; lateral movement</strong> — Did the attacker reach another computer?</summary>
+
+Reading the full command changed how I interpreted the SSH result. At 12:24:38 UTC, it searched local folders for key files and listed a local `.ssh` directory. That command never connected to another machine.
+
+With AI assistance, I also checked the 45 decoded requests for remote-access commands. None matched the terms we checked. With only one server in scope, I’d want authentication logs from a second system before drawing a broader conclusion.
+
+[See what limited the attacker](investigation-timeline.md#what-limited-the-attacker--damage-assessment)
+
+</details>
+
+> **How would I explain the impact to my IT director?**  
+> The attacker ran commands on Hartwell’s web server. The records show attempts to collect sensitive information. I couldn’t verify what left the server or whether the attacker gained access to another system.
+
+---
 
 ## Case questions
 
-These were my starting questions for the follow-up investigation. Selected observations are documented in the timeline, with unverified leads kept separate.
+![High severity lab alert on debian13. Seven Microsoft Sentinel tables cover 23 October 2026 from 04:00 to 16:00 UTC.](assets/hartwell-dashboard.svg)
+
+### Investigation timeline
+
+[View the attack path and evidence timeline for all eight stages](investigation-timeline.md).
 
 <details>
 <summary><strong>01 · Initial access</strong> — Did a web request lead to command execution?</summary>
@@ -78,6 +174,9 @@ The diagram shows the lab scenario. The [final report](hunt-report.md) distingui
 
 ## Extended investigation — outside official scope
 
+<details>
+<summary><strong>View the request timeline, monitoring attempts and MITRE ATT&CK mappings</strong></summary>
+
 **Practice review: December 24, 2026** · Section 2, Q3 (The Payload)
 
 While reviewing requests to `health-check.php` from `192.168.1.100`, I noticed a first-seen date earlier than the official October 23 investigation window. With AI-assisted query refinement, I expanded the time scope and identified 26 additional requests across five earlier dates. This is a separate lead, not a revision of the original lab's confirmed incident timeline.
@@ -121,7 +220,12 @@ Source: `HartwellApache_CL`, requests to `health-check.php` from `192.168.1.100`
 
 **Learning takeaway:** I questioned an unexpected timestamp instead of treating the supplied investigation window as an absolute boundary. Comparing scoped and unscoped query results helped uncover additional leads while preserving the distinction between observed requests and verified execution.
 
+</details>
+
 ## Section 4 — Network mapping
+
+<details>
+<summary><strong>View five Linux network discovery events, KQL and interpretation</strong></summary>
 
 **Practice review: December 24, 2026** · Evidence ID: S4F1 · MITRE ATT&CK: T1016 (System Network Configuration Discovery)
 
@@ -153,13 +257,6 @@ All five returned events show the user as `www-data` and the image as `/usr/bin/
 
 **What I learned:** A service listening only on localhost is not normally reachable directly from another machine. If someone gains command execution on that server, they may be able to reach local services that are not exposed to the network. Database authentication and permissions still matter. The case brief describes MySQL on localhost; the Sysmon results above do not independently verify that it was listening or accessed.
 
-## Review method
+</details>
 
-I completed the original hunt on time. On the second pass, I practiced how to write KQL and explain my reasoning before asking AI for feedback.
-
-1. Write down the question and what evidence would change my mind.
-2. Draft a KQL query, then check the time range and the fields that connect the events.
-3. Record the relevant timestamps in UTC and explain what the logs establish. Keep alternative explanations alongside the finding.
-4. Compare my first attempt with any feedback and document what I changed and why.
-
-*AI helped organize this overview and design the dashboard. The final report also draws on exported results and practice notes.*
+*AI also helped organize this overview and design the dashboard. The final report draws on exported results and practice notes.*
